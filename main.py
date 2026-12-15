@@ -37,3 +37,8 @@ def redact_pii(text: str) -> str:
     results = analyzer.analyze(text=text, entities=["PERSON", "PHONE_NUMBER", "EMAIL_ADDRESS"], language='en')
     anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
     return anonymized.text
+
+
+def process_query(query: str) -> dict:
+    safe_query = redact_pii(query)
+    return {"original": query, "safe_query": safe_query}
