@@ -1,6 +1,10 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
+import re
+from presidio_analyzer import AnalyzerEngine
+from presidio_anonymizer import AnonymizerEngine
 
+"""
 app = FastAPI(title = "Agentic Plateform API", version = "O.1.O")
 
 class TaskRequest(BaseModel):
@@ -22,4 +26,14 @@ async def ask(request: TaskRequest):
         answer = "agent not avalable yet",
         agents_used = []
     )
+"""
 
+analyzer = AnalyzerEngine()
+anonymizer = AnonymizerEngine()
+
+def redact_pii(text: str) -> str:
+    results = analyzer.analyze()
+
+    results = analyzer.analyze(text=text, entities=["PERSON", "PHONE_NUMBER", "EMAIL_ADDRESS"], language='en')
+    anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
+    return anonymized.text
