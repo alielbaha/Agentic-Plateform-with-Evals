@@ -11,11 +11,9 @@ class TaskResponse(BaseModel):
     answer : str
     agents_used : list[str]
 
-
 @app.get("/health")
 async def health():
     return {"status": "ok"}
-
 
 @app.post("/ask", response_model = TaskResponse)
 async def ask(request: TaskRequest):
