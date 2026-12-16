@@ -41,17 +41,30 @@ class AgentState(TypedDict):
     context: str
     answer: str
 
-
+"""
 def redact_pii(text: str) -> str:
     results = analyzer.analyze(text=text, language="en")
     anonymized = anonymizer.anonymize(text=text, analyzer_results= results)
     return anonymized.text
+"""
 
+
+def redact_pii(state: AgentState) -> dict:
+    """Redacts PII using Microsoft Presidio."""
+    text = state["query"]
+    # Analyze and anonymize
+    results = analyzer.analyze(text=text, entities=["PERSON", "PHONE_NUMBER", "EMAIL_ADDRESS"], language='en')
+    anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
+    return {"redacted_query": anonymized.text}
+
+"""
 def process_query(query:str) -> dict:
     safe_query = redact_pii(query)
     return {"orginal":query, "safe_query": safe_query}
 
 print(process_query("Ali is a chess player, you can contact him on 0634923812"))
+"""
+
 
 print("Loading Local Embeddings & Vector Store...")
 
