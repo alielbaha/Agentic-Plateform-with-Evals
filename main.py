@@ -32,6 +32,16 @@ analyzer = AnalyzerEngine()
 anonymizer = AnonymizerEngine()
 
 
+
+
+# --- 2. Define State ---
+class AgentState(TypedDict):
+    query: str
+    redacted_query: str
+    context: str
+    answer: str
+
+
 def redact_pii(text: str) -> str:
     results = analyzer.analyze(text=text, language="en")
     anonymized = anonymizer.anonymize(text=text, analyzer_results= results)
@@ -55,3 +65,10 @@ mock_docs = [
 ]
 text_splitter = CharacterTextSplitter(chunk_size=100, chunk_overlap=0)
 texts = text_splitter.create_documents(mock_docs)
+
+
+# Initialize FAISS
+vectorstore = FAISS.from_documents(texts, embeddings)
+retriever = vectorstore.as_retriever(search_kwargs={"k": 1})
+
+
