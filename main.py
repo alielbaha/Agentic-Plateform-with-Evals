@@ -27,18 +27,31 @@ async def ask(request: TaskRequest):
         agents_used = []
     )
 """
-
+print("Loading Presidio...")
 analyzer = AnalyzerEngine()
 anonymizer = AnonymizerEngine()
 
-def redact_pii(text: str) -> str:
-    results = analyzer.analyze()
 
-    results = analyzer.analyze(text=text, entities=["PERSON", "PHONE_NUMBER", "EMAIL_ADDRESS"], language='en')
-    anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
+def redact_pii(text: str) -> str:
+    results = analyzer.analyze(text=text, language="en")
+    anonymized = anonymizer.anonymize(text=text, analyzer_results= results)
     return anonymized.text
 
-
-def process_query(query: str) -> dict:
+def process_query(query:str) -> dict:
     safe_query = redact_pii(query)
-    return {"original": query, "safe_query": safe_query}
+    return {"orginal":query, "safe_query": safe_query}
+
+print(process_query("Ali is a chess player, you can contact him on 0634923812"))
+
+print("Loading Local Embeddings & Vector Store...")
+
+embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+
+# Mock Company Policy Document
+mock_docs = [
+    "Company policy strictly forbids sharing employee PII, including names and emails, with external contractors like John Doe.",
+    "All financial records must be encrypted at rest using AES-256. Contact the IT security team at security@company.com for access.",
+    "Employees are allowed to use company laptops for personal use up to 2 hours a week, provided no PII is accessed."
+]
+text_splitter = CharacterTextSplitter(chunk_size=100, chunk_overlap=0)
+texts = text_splitter.create_documents(mock_docs)
