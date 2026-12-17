@@ -76,5 +76,7 @@ def process_query(query:str) -> dict:
     safe_query = redact_pii(query)
     return {"orginal":query, "safe_query": safe_query}
 
-print(process_query("Ali is a chess player, you can contact him on 0634923812"))
-
+def retrieve_context(state: AgentState) -> dict:
+    docs = retriever.invoke(state["query"])
+    context = "\n".join([doc.page_content for doc in docs])
+    return {"context": context}
