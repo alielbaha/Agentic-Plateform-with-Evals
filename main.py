@@ -59,12 +59,17 @@ texts = text_splitter.create_documents(mock_docs)
 vectorstore = FAISS.from_documents(texts,embeddings)
 retriever = vectorstore.as_retriever(search_kwargs={"k":1})
 
+class AgentState(TypedDict):
+    query : str
+    redacted_query : str
+    context : str
+    answer : str
 
-
-def redact_pii(text: str) -> str:
+def redact_pii(state: AgentState) -> dict:
+    text = state["query"]
     results = analyzer.analyze(text=text, language="en")
     anonymized = anonymizer.anonymize(text=text, analyzer_results= results)
-    return anonymized.text
+    return {"redacted_query": anonymized.text}
 
 
 def process_query(query:str) -> dict:
