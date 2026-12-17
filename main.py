@@ -1,6 +1,17 @@
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+import os
 import re
+from pydantic import BaseModel
+from typing import TypedDict, list
+
+
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
+from langchain_graph import StateGraph, END
+from langchain_community.vectorstores import FAISS
+from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_text_splitters import CharacterTextSplitters
+
+
 from presidio_analyzer import AnalyzerEngine
 from presidio_anonymizer import AnonymizerEngine
 
@@ -33,55 +44,32 @@ anonymizer = AnonymizerEngine()
 
 
 
+print("Loading Local Embeddings & Vector Store...")
+embeddings = HuggingFaceEmbeddings(model_name = "sentence-transformers/all-MiniLM-L6-v2")
 
-# --- 2. Define State ---
-class AgentState(TypedDict):
-    query: str
-    redacted_query: str
-    context: str
-    answer: str
 
-"""
+mock_docs = ["Company policy strictly forbids sharing employee PII, including names and emails, with external contractors like John Doe.",
+    "All financial records must be encrypted at rest using AES-256. Contact the IT security team at security@company.com for access.",
+    "Employees are allowed to use company laptops for personal use up to 2 hours a week, provided no PII is accessed."]
+
+
+text_splitter = CharacterTextSplitters(chunk_size=100, chunk_overlap= 0)
+texts = text_splitter.create_documents(mock_docs)
+
+vectorstore = FAISS.from_documents(texts,embeddings)
+retriever = vectorstore.as_retriever(search_kwargs={"k":1})
+
+
+
 def redact_pii(text: str) -> str:
     results = analyzer.analyze(text=text, language="en")
     anonymized = anonymizer.anonymize(text=text, analyzer_results= results)
     return anonymized.text
-"""
 
 
-def redact_pii(state: AgentState) -> dict:
-    """Redacts PII using Microsoft Presidio."""
-    text = state["query"]
-    # Analyze and anonymize
-    results = analyzer.analyze(text=text, entities=["PERSON", "PHONE_NUMBER", "EMAIL_ADDRESS"], language='en')
-    anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
-    return {"redacted_query": anonymized.text}
-
-"""
 def process_query(query:str) -> dict:
     safe_query = redact_pii(query)
     return {"orginal":query, "safe_query": safe_query}
 
 print(process_query("Ali is a chess player, you can contact him on 0634923812"))
-"""
-
-
-print("Loading Local Embeddings & Vector Store...")
-
-embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-
-# Mock Company Policy Document
-mock_docs = [
-    "Company policy strictly forbids sharing employee PII, including names and emails, with external contractors like John Doe.",
-    "All financial records must be encrypted at rest using AES-256. Contact the IT security team at security@company.com for access.",
-    "Employees are allowed to use company laptops for personal use up to 2 hours a week, provided no PII is accessed."
-]
-text_splitter = CharacterTextSplitter(chunk_size=100, chunk_overlap=0)
-texts = text_splitter.create_documents(mock_docs)
-
-
-# Initialize FAISS
-vectorstore = FAISS.from_documents(texts, embeddings)
-retriever = vectorstore.as_retriever(search_kwargs={"k": 1})
-
 
