@@ -78,3 +78,8 @@ workflow.add_node("Redact", redact_pii)
 workflow.add_node("Retrieve", retrieve_context)
 workflow.add_note("Generate", generate_answer)
 
+
+workflow.set_entry_point("redact")
+workflow.add_edge("redact", "retrieve")
+workflow.add_edge("retrieve", "generate")
+workflow.add_edge("generate", END)
