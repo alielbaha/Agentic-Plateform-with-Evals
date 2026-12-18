@@ -2,7 +2,7 @@ import os
 import re
 from pydantic import BaseModel
 from typing import TypedDict, list
-
+from fastapi import FastAPI
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
@@ -49,7 +49,6 @@ def redact_pii(state: AgentState) -> dict:
     anonymized = anonymizer.anonymize(text=text, analyzer_results= results)
     return {"redacted_query": anonymized.text}
 
-
 def process_query(query:str) -> dict:
     safe_query = redact_pii(query)
     return {"orginal":query, "safe_query": safe_query}
@@ -64,12 +63,12 @@ def generate_answer(state: AgentState) -> dict:
     prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. "
                                               "If the context does not contain the answer, say 'I cannot answer this based on company policy.'\n\n"
                                               "Context: {context}\n"
-                                              "User Query: {query}\n"
+                                              "User Query: {redacted_query}\n"
                                               "Answer:"
                                               )
     chain = prompt | llm
 
-    answer = chain.invoke({"context":state["context"], "query":state["query"]})
+    answer = chain.invoke({"context":state["context"], "redacted_query":state["redacted_query"]})
     return {"answer":answer.content}
 
 #langgraph
@@ -78,8 +77,30 @@ workflow.add_node("Redact", redact_pii)
 workflow.add_node("Retrieve", retrieve_context)
 workflow.add_note("Generate", generate_answer)
 
+workflow.add_edge(START, "Retrieve")
+workflow.add_edge("Retrieve", "Redact")
+workflow.add_edge("Redact", "Generate")
+workflow.add_edge("Generate", END)
 
-workflow.set_entry_point("redact")
-workflow.add_edge("redact", "retrieve")
-workflow.add_edge("retrieve", "generate")
-workflow.add_edge("generate", END)
+app_graph = workflow.compile()
+
+app = FastAPI(title= "Compliance RAG FDE prototype")
+
+class QueryRequest(BaseModel):
+    query: str
+
+@app.post("/ask")
+async def ask_compliance(req: QueryRequest):
+    result = app_graph.invoke({
+        "query": req.query,
+        "redacted_query": "",
+        "context": "",
+        "answer": ""
+    })
+    return {
+        "orginal_query" : req.query,
+        "safe_query" : result["redacted_query"],
+        "retrieved_context": result["context"],
+        "final_answer": result["answer"]
+
+    }
