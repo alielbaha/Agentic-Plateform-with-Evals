@@ -81,16 +81,15 @@ def retrieve_context(state: AgentState) -> dict:
     context = "\n".join([doc.page_content for doc in docs])
     return {"context": context}
 
-def generate_answer(state:AgentState)-> dict:
-    """LLM Generation with strict compliance guardrails."""
-    llm = ChatGroq(model="llama-3.1-70b-versatile", temperature=0)
-    prompt = ChatPromptTemplate.from_template(
-        "You are a strict compliance assistant. Answer ONLY using the provided context. "
-        "If the context does not contain the answer, say 'I cannot answer this based on company policy.'\n\n"
-        "Context: {context}\n"
-        "User Query: {query}\n"
-        "Answer:"
-    )
+def generate_answer(state: AgentState) -> dict:
+    llm = ChatGroq(model= "llama-3.1-70b-versatile", temperature=0,)
+    prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. "
+                                              "If the context does not contain the answer, say 'I cannot answer this based on company policy.'\n\n"
+                                              "Context: {context}\n"
+                                              "User Query: {query}\n"
+                                              "Answer:"
+                                              )
     chain = prompt | llm
-    answer = chain.invoke({"context": state["context"], "query": state["redacted_query"]})
-    return {"answer": answer.content}
+
+    answer = chain.invoke({"context":state["context"], "query":state["query"]})
+    return {"answer":answer.content}
