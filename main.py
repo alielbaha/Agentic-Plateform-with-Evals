@@ -60,7 +60,7 @@ def retrieve_context(state: AgentState) -> dict:
     return {"context": context}
 
 def generate_answer(state: AgentState) -> dict:
-    llm = ChatGroq(model= "qwen/qwen3.8-27b", temperature=0,)
+    llm = ChatGroq(model= "qwen/qwen3.8-27b", temperature=0.5, reasoning_effort="default")
     prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. "
                                               "If the context does not contain the answer, say 'I cannot answer this based on company policy.'\n\n"
                                               "Context: {context}\n"
@@ -78,5 +78,3 @@ workflow.add_node("Redact", redact_pii)
 workflow.add_node("Retrieve", retrieve_context)
 workflow.add_note("Generate", generate_answer)
 
-workflow.add_edge(START, "Retrieve")
-workflow.add_edge("")
