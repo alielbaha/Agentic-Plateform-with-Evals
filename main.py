@@ -6,7 +6,7 @@ from typing import TypedDict, list
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
-from langchain_graph import StateGraph, END
+from langchain_graph import StateGraph, START, END
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_text_splitters import CharacterTextSplitters
@@ -15,29 +15,7 @@ from langchain_text_splitters import CharacterTextSplitters
 from presidio_analyzer import AnalyzerEngine
 from presidio_anonymizer import AnonymizerEngine
 
-"""
-app = FastAPI(title = "Agentic Plateform API", version = "O.1.O")
 
-class TaskRequest(BaseModel):
-    question : str = Field(min_length = 1, max_length = 2000) 
-
-class TaskResponse(BaseModel):
-    question : str
-    answer : str
-    agents_used : list[str]
-
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
-
-@app.post("/ask", response_model = TaskResponse)
-async def ask(request: TaskRequest):
-    return TaskResponse(
-        question = request.question,
-        answer = "agent not avalable yet",
-        agents_used = []
-    )
-"""
 print("Loading Presidio...")
 analyzer = AnalyzerEngine()
 anonymizer = AnonymizerEngine()
@@ -82,7 +60,7 @@ def retrieve_context(state: AgentState) -> dict:
     return {"context": context}
 
 def generate_answer(state: AgentState) -> dict:
-    llm = ChatGroq(model= "llama-3.1-70b-versatile", temperature=0,)
+    llm = ChatGroq(model= "qwen/qwen3.8-27b", temperature=0,)
     prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. "
                                               "If the context does not contain the answer, say 'I cannot answer this based on company policy.'\n\n"
                                               "Context: {context}\n"
@@ -93,3 +71,12 @@ def generate_answer(state: AgentState) -> dict:
 
     answer = chain.invoke({"context":state["context"], "query":state["query"]})
     return {"answer":answer.content}
+
+#langgraph
+workflow = StateGraph(AgentState)
+workflow.add_node("Redact", redact_pii)
+workflow.add_node("Retrieve", retrieve_context)
+workflow.add_note("Generate", generate_answer)
+
+workflow.add_edge(START, "Retrieve")
+workflow.add_edge("")
