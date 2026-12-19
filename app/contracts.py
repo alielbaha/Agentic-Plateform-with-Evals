@@ -16,3 +16,7 @@ class validator(Protocol):
     def validate(self, messages: Messages) -> bool:
         ...
 
+class LLMProvider(Protocol):
+    def invoke(self, messages: Messages) -> str:
+        ...
+        
