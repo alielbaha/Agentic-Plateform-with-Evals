@@ -7,3 +7,8 @@ class Message:
     content: str
 
 Messages = tuple[Message, ...]
+
+class Sanitizer(Protocol):
+    def sanitize(self, messages: Messages) -> Messages:
+        ...
+
