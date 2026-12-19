@@ -49,8 +49,8 @@ def redact_pii(state: AgentState) -> dict:
     context= state["context"]
 
     def mask(text):
-        analyzed = analyzer.analyze(text=user_prompt, language="en")
-        anonymized = anonymizer.anonymize(text=user_prompt, analyzer_results= analyzed)
+        analyzed = analyzer.analyze(text=text, language="en")
+        anonymized = anonymizer.anonymize(text=text, analyzer_results= analyzed)
         return anonymized.text
         
     return {"redacted_query": mask(user_prompt), "redacted_context": mask(context)}
@@ -63,15 +63,15 @@ def retrieve_context(state: AgentState) -> dict:
 
 def generate_answer(state: AgentState) -> dict:
     llm = ChatGroq(model= "qwen/qwen3.8-27b", temperature=0)
-    prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. "
-                                              "If the context does not contain the answer, say 'I cannot answer this based on company policy.'\n\n"
-                                              "Context: {context}\n"
+    prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. all potential PII elements in the requests you get are anonymized. "
+                                              "'\n\n"
+                                              "Context: {redacted_context}\n"
                                               "User Query: {redacted_query}\n"
                                               "Answer:"
                                               )
     chain = prompt | llm
 
-    answer = chain.invoke({"context":state["context"], "redacted_query":state["redacted_query"]})
+    answer = chain.invoke({"redacted_context":state["redacted_context"], "redacted_query":state["redacted_query"]})
     return {"answer":answer.content}
 
 #langgraph
@@ -82,7 +82,7 @@ workflow.add_node("Generate", generate_answer)
 
 workflow.add_edge(START, "Retrieve")
 workflow.add_edge("Retrieve", "Redact")
-workflow.add_edge("Redact", "Generate")+
+workflow.add_edge("Redact", "Generate")
 workflow.add_edge("Generate", END)
 
 app_graph = workflow.compile()
@@ -96,13 +96,15 @@ class QueryRequest(BaseModel):
 async def ask_compliance(req: QueryRequest):
     result = app_graph.invoke({
         "query": req.query,
-        "redacted_query": "",
         "context": "",
+        "redacted_query": "",
+        "redacted_context": "",
         "answer": ""
     })
     return {
         "orginal_query" : req.query,
         "safe_query" : result["redacted_query"],
         "retrieved_context": result["context"],
+        "redacted_context": result["redacted_context"],
         "final_answer": result["answer"]}
 
