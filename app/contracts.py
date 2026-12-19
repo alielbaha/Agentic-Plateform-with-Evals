@@ -12,3 +12,7 @@ class Sanitizer(Protocol):
     def sanitize(self, messages: Messages) -> Messages:
         ...
 
+class validator(Protocol):
+    def validate(self, messages: Messages) -> bool:
+        ...
+
