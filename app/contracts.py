@@ -19,4 +19,6 @@ class validator(Protocol):
 class LLMProvider(Protocol):
     def invoke(self, messages: Messages) -> str:
         ...
-        
+
+class privacyBlockedError(Exception):
+    pass
