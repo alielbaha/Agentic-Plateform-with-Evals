@@ -10,3 +10,17 @@ class PrivacyGateway:
     @staticmethod
     def _valid_messages(messages: Messages) -> bool:
         return (isinstance(messages,tuple) and len(messages)> 0 and all(isinstance(message, Message) and message.role in ("system", "user") and isinstance(message.content, str) for message in messages))
+
+    def invoke(self, messages: Messages) -> str:
+
+        try:
+            if not self._valid_messages(messages):
+                raise PrivacyBlockedError()
+
+            sanitized = self.sanitizer.sanitize(messages)
+
+        except Exception:
+            raise PrivacyBlockedError("Outbound privacy validation falled") from None
+
+        return self.provider.invoke(sanitized)
+
