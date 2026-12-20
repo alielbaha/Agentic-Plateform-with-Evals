@@ -1,0 +1,9 @@
+import pytest 
+
+from app.contracts import Message, PrivacyBlockedError
+from app.gateway import PrivacyGateway
+
+class FakeSanitier:
+
+    def sanitize(self, messages):
+        return tuple(Message(role=message.role, content=message.content.replace("john@example.com", "<EMAIL_ADDRESS>")) for message in messages)
