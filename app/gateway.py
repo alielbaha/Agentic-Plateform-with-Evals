@@ -19,6 +19,8 @@ class PrivacyGateway:
 
             sanitized = self.sanitizer.sanitize(messages)
 
+            if not self._valid_messages(sanitized):
+                raise PrivacyBlockedError()
         except Exception:
             raise PrivacyBlockedError("Outbound privacy validation falled") from None
 
