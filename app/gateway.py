@@ -9,4 +9,4 @@ class PrivacyGateway:
 
     @staticmethod
     def _valid_messages(messages: Messages) -> bool:
-        return (isinstance(messages,tuple) and len(messages)> 0 and all(isinstance(message, Message) and message.role in ("system", "user") for message in messages))
+        return (isinstance(messages,tuple) and len(messages)> 0 and all(isinstance(message, Message) and message.role in ("system", "user") and isinstance(message.content, str) for message in messages))
