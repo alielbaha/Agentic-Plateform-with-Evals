@@ -3,7 +3,7 @@ import pytest
 from app.contracts import Message, PrivacyBlockedError
 from app.gateway import PrivacyGateway
 
-class FakeSanitier:
+class FakeSanitizer:
 
     def sanitize(self, messages):
         return tuple(Message(role=message.role, content=message.content.replace("john@example.com", "<EMAIL_ADDRESS>")) for message in messages)
@@ -22,3 +22,23 @@ class SpyProvider:
     def invoke(self, messages):
         self.calls.append(messages)
         return "safe compliance answer"
+
+
+def test_sanitized_prompt_reaches_provider():
+    provider = SpyProvider()
+
+    gateway = PrivacyGateway(
+        sanitizer=FakeSanitizer(),
+        validator=FakeValidator(),
+        provider=provider,
+    )
+
+    result = gateway.invoke(Message(role="user", content="can I send data to john@example.com?"))
+
+    assert result == "safe compliance answer"
+    assert len(provider.calls) == 1
+
+    outbound = provider.calls[0]
+
+    assert "john@example.com" not in outbound[0].content
+    assert "<EMAIL_ADDRESS>" in outbound[0].content
