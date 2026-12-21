@@ -65,3 +65,21 @@ def test_residual_pii_blocks_provider():
         gateway.invoke(Message("user","contact john@example.com"))
     assert len(provider.calls) == 0
 
+#---
+class CrashingSanitizer:
+    def sanitize(self, messages):
+        raise RuntimeError("sanitizer unavailable")
+
+def test_sanitizer_failure_is_fail_closed():
+    provider = SpyProvider()
+
+    gateway = PrivacyGateway(
+        sanitizer = CrashingSanitizer(),
+        validator = FakeValidator(),
+        provider= provider,
+    )
+
+    with pytest.raises(PrivacyBlockedError):
+        gateway.invoke(Message("user", "what is the kyc policy"))
+
+    assert len(provider.calls) == 0

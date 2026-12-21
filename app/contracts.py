@@ -12,7 +12,7 @@ class Sanitizer(Protocol):
     def sanitize(self, messages: Messages) -> Messages:
         ...
 
-class validator(Protocol):
+class Validator(Protocol):
     def validate(self, messages: Messages) -> bool:
         ...
 
@@ -20,5 +20,5 @@ class LLMProvider(Protocol):
     def invoke(self, messages: Messages) -> str:
         ...
 
-class privacyBlockedError(Exception):
+class PrivacyBlockedError(Exception):
     pass
