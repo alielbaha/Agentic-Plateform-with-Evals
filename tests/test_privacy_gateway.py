@@ -33,7 +33,7 @@ def test_sanitized_prompt_reaches_provider():
         provider=provider,
     )
 
-    result = gateway.invoke(Message(role="user", content="can I send data to john@example.com?"))
+    result = gateway.invoke((Message(role="user",content="Can I contact john@example.com?"),))
 
     assert result == "safe compliance answer"
     assert len(provider.calls) == 1
@@ -62,7 +62,7 @@ def test_residual_pii_blocks_provider():
     provider = SpyProvider()
 
     with pytest.raises(PrivacyBlockedError):
-        gateway.invoke(Message("user","contact john@example.com"))
+        gateway.invoke((Message("user","contact john@example.com"),))
     assert len(provider.calls) == 0
 
 #---
@@ -82,7 +82,7 @@ def test_sanitizer_failure_is_fail_closed():
     provider = SpyProvider()
     
     with pytest.raises(PrivacyBlockedError):
-        gateway.invoke(Message("user", "what is the kyc policy"))
+        gateway.invoke((Message("user", "what is the kyc policy"),))
 
     assert len(provider.calls) == 0
 
@@ -101,7 +101,7 @@ def test_validator_failure_is_fail_closed():
     provider = SpyProvider()
 
     with pytest.raises(PrivacyBlockedError):
-        gateway.invoke(Message("user", "what is the AML policy"))
+        gateway.invoke((Message("user", "what is the AML policy"),))
 
     assert len(provider.calls) == 0
 
