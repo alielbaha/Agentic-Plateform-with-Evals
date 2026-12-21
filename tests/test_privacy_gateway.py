@@ -42,3 +42,26 @@ def test_sanitized_prompt_reaches_provider():
 
     assert "john@example.com" not in outbound[0].content
     assert "<EMAIL_ADDRESS>" in outbound[0].content
+
+
+#---
+
+class BrokenSanitizer:
+
+    def sanitize(self,messages):
+        return messages
+
+def test_residual_pii_blocks_provider():
+
+    provider = SpyProvider()
+
+    gateway = PrivacyGateway(
+        sanitizer = BrokenSanitizer(),
+        validator= FakeValidator(),
+        provider=provider,
+    )
+
+    with pytest.raises(PrivacyBlockedError):
+        gateway.invoke(Message("user","contact john@example.com"))
+    assert len(provider.calls) == 0
+
