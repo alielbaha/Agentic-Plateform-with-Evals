@@ -1,0 +1,28 @@
+from contracts import Message, Messages
+
+class PresidioSanitizer:
+    ENTITIES = ("PERSON", 
+                "EMAIL_ADDRESS", 
+                "PHONE_NUMBER")
+
+    def __init__(self,analyzer, anonymizer):
+        self.analyzer = analyzer
+        self.anonymizer = anonymizer
+
+    def sanitize(self, messages: Messages) -> Messages:
+        return tuple(Message(role= message.role , content = self._sanitize_text(message.content)) for message in messages)
+
+    def _sanitize_text(self, text:str) -> str:
+        analyzed_msg = self.analyzer.analyze(text, language="en", entities = list(self.ENTITIES))
+        if not isinstance(analyzed_msg, list):
+            raise ValueError("analyzer response is not valid")
+
+        if not analyzed_msg:
+            return text
+
+        anonymized_msg = self.anonymizer.anonymize(text = text, analyzer_results = analyzed_msg)
+
+        sanitized = anonymized_msg.text
+
+        return sanitized
+
