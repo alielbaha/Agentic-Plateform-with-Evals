@@ -24,5 +24,8 @@ class PresidioSanitizer:
 
         sanitized = anonymized_msg.text
 
+        if not isinstance(sanitized,str) or sanitized == text: #2nd cndition to flag failed anonymization
+            raise ValueError("anonymizer response not valid")    
+            
         return sanitized
 
