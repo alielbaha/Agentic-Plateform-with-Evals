@@ -22,3 +22,8 @@ class FakeAnonymizer:
     def anonymize(self, text,analyzer_results):
         result = text.replace("ex@example.fr", "<EMAIL_ADRESS>")
         return SimpleNamespace(text=result)
+
+class BrokenAnalyzer:
+    def analyze(self):
+        raise RuntimeError("detection failed")
+
