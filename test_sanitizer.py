@@ -16,3 +16,9 @@ class FakeAnalyzer:
         start = text.index(email)
 
         return [SimpleNamespace(entity_type = "EMAIL_ADDRESS", start=start, end= start+len(email))]
+
+class FakeAnonymizer:
+
+    def anonymize(self, text,analyzer_results):
+        result = text.replace("ex@example.fr", "<EMAIL_ADRESS>")
+        return SimpleNamespace(text=result)
