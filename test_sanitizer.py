@@ -24,6 +24,15 @@ class FakeAnonymizer:
         return SimpleNamespace(text=result)
 
 class BrokenAnalyzer:
-    def analyze(self):
+    def analyze(self, **kwargs):
         raise RuntimeError("detection failed")
 
+class InvalidAnalyzer:
+    def analyze(self, **kwargs):
+        return None
+
+class BrokenAnonymizer:
+    def anonymize(self, **kwargs):
+        raise RuntimeError("Anonymization failed")
+
+    
