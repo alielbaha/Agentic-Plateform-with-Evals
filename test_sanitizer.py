@@ -50,3 +50,16 @@ def test_sanitizes_all_messages():
     )
 
     assert messages[0].content == "Context: alice@example.com"
+
+
+def test_preserves_clean_text():
+    sanitizer = PresidioSanitizer(
+        FakeAnalyzer(),
+        FakeAnonymizer(),
+    )
+
+    messages = (
+        Message("user", "What are the KYC requirements?"),
+    )
+
+    assert sanitizer.sanitize(messages) == messages
