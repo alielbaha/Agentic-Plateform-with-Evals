@@ -53,13 +53,14 @@ class BrokenSanitizer:
 
 def test_residual_pii_blocks_provider():
 
+    provider = SpyProvider()
+
     gateway = PrivacyGateway(
         sanitizer = BrokenSanitizer(),
         validator= FakeValidator(),
-        provider= SpyProvider(),
+        provider= provider,
     )
 
-    provider = SpyProvider()
 
     with pytest.raises(PrivacyBlockedError):
         gateway.invoke((Message("user","contact john@example.com"),))
@@ -72,14 +73,13 @@ class CrashingSanitizer:
 
 def test_sanitizer_failure_is_fail_closed():
 
+    provider = SpyProvider()
 
     gateway = PrivacyGateway(
         sanitizer = CrashingSanitizer(),
         validator = FakeValidator(),
         provider= SpyProvider(),
     )
-
-    provider = SpyProvider()
     
     with pytest.raises(PrivacyBlockedError):
         gateway.invoke((Message("user", "what is the kyc policy"),))
@@ -92,13 +92,13 @@ class CrashingValidator:
         raise RuntimeError("validator unavailable")
 
 def test_validator_failure_is_fail_closed():
-
+    provider = SpyProvider()
     gateway = PrivacyGateway(
         sanitizer = FakeSanitizer(),
         validator = CrashingValidator(),
         provider = SpyProvider())
 
-    provider = SpyProvider()
+    
 
     with pytest.raises(PrivacyBlockedError):
         gateway.invoke((Message("user", "what is the AML policy"),))
