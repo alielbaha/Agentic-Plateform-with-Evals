@@ -63,3 +63,15 @@ def test_preserves_clean_text():
     )
 
     assert sanitizer.sanitize(messages) == messages
+
+
+def test_analyzer_error_propagates():
+    sanitizer = PresidioSanitizer(
+        BrokenAnalyzer(),
+        FakeAnonymizer(),
+    )
+
+    with pytest.raises(RuntimeError):
+        sanitizer.sanitize(
+            (Message("user", "ex@example.com"),)
+        )
