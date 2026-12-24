@@ -8,7 +8,7 @@ from app.sanitizer import PresidioSanitizer
 class FakeAnalyzer:
 
     def analyze(self, text,language, entities):
-        email = "ex@example.fr"
+        email = "ex@example.org"
 
         if email not in text:
             return []
@@ -20,7 +20,7 @@ class FakeAnalyzer:
 class FakeAnonymizer:
 
     def anonymize(self, text,analyzer_results):
-        result = text.replace("ex@example.fr", "<EMAIL_ADRESS>")
+        result = text.replace("ex@example.org", "<EMAIL_ADRESS>")
         return SimpleNamespace(text=result)
 
 class BrokenAnalyzer:
@@ -38,7 +38,7 @@ class BrokenAnonymizer:
 
 def test_sanitizes_all_messages():
     sanitizer = PresidioSanitizer(FakeAnalyzer(), FakeAnonymizer())
-    messages = (Message("system", "Context : ex@example.org"),Message("user", "Check alice@example.com"))
+    messages = (Message("system", "Context : ex@example.org"),Message("user", "Check ex@example.org"))
 
     result = sanitizer.sanitize(messages)
 
@@ -49,7 +49,7 @@ def test_sanitizes_all_messages():
         Message("user", "Check <EMAIL_ADDRESS>"),
     )
 
-    assert messages[0].content == "Context: alice@example.com"
+    assert messages[0].content == "Context: ex@example.org"
 
 
 def test_preserves_clean_text():
@@ -73,5 +73,6 @@ def test_analyzer_error_propagates():
 
     with pytest.raises(RuntimeError):
         sanitizer.sanitize(
-            (Message("user", "ex@example.com"),)
+            (Message("user", "ex@example.org"),)
         )
+
