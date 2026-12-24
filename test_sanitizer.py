@@ -35,4 +35,18 @@ class BrokenAnonymizer:
     def anonymize(self, **kwargs):
         raise RuntimeError("Anonymization failed")
 
-    
+
+def test_sanitizes_all_messages():
+    sanitizer = PresidioSanitizer(FakeAnalyzer(), FakeAnonymizer())
+    messages = (Message("system", "Context : ex@example.org"),Message("user", "Check alice@example.com"))
+
+    result = sanitizer.sanitize(messages)
+
+    assert isinstance(result, tuple)
+
+    assert result == (
+        Message("system", "Context: <EMAIL_ADDRESS>"),
+        Message("user", "Check <EMAIL_ADDRESS>"),
+    )
+
+    assert messages[0].content == "Context: alice@example.com"
