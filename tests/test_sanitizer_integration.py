@@ -120,3 +120,49 @@ def test_financial_pii_detection(
 
     assert pii not in result[0].content
     assert placeholder in result[0].content
+
+
+
+@pytest.mark.parametrize(
+    "identifier, placeholder",
+    [
+        ("CUST-000142", "<CUSTOMER_ID>"),
+        ("ACCT-000853", "<ACCOUNT_ID>"),
+        ("cust-000142", "<CUSTOMER_ID>"),
+        ("acct-000853", "<ACCOUNT_ID>"),
+    ],
+)
+def test_custom_banking_identifiers(
+    sanitizer, identifier, placeholder
+):
+    messages = (
+        Message("user", f"Investigate {identifier}."),
+    )
+
+    result = sanitizer.sanitize(messages)
+
+    assert identifier not in result[0].content
+    assert placeholder in result[0].content
+
+
+def test_mixed_banking_entities(sanitizer):
+    messages = (
+        Message(
+            "system",
+            "Customer John Smith has ID CUST-000142.",
+        ),
+        Message(
+            "user",
+            "Investigate account ACCT-000853.",
+        ),
+    )
+
+    result = sanitizer.sanitize(messages)
+
+    assert "John Smith" not in result[0].content
+    assert "CUST-000142" not in result[0].content
+    assert "ACCT-000853" not in result[1].content
+
+    assert "<PERSON>" in result[0].content
+    assert "<CUSTOMER_ID>" in result[0].content
+    assert "<ACCOUNT_ID>" in result[1].content
