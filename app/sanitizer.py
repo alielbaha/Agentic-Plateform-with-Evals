@@ -1,4 +1,4 @@
-from contracts import Message, Messages
+from app.contracts import Message, Messages
 
 class PresidioSanitizer:
     ENTITIES = ("PERSON", 

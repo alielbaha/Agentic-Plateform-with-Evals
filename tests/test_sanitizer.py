@@ -20,19 +20,19 @@ class FakeAnalyzer:
 class FakeAnonymizer:
 
     def anonymize(self, text,analyzer_results):
-        result = text.replace("ex@example.org", "<EMAIL_ADRESS>")
+        result = text.replace("ex@example.org", "<EMAIL_ADDRESS>")
         return SimpleNamespace(text=result)
 
 class BrokenAnalyzer:
-    def analyze(self, **kwargs):
+    def analyze(self, text,language, entities):
         raise RuntimeError("detection failed")
 
 class InvalidAnalyzer:
-    def analyze(self, **kwargs):
+    def analyze(self, text,language, entities):
         return None
 
 class BrokenAnonymizer:
-    def anonymize(self, **kwargs):
+    def anonymize(self, text,analyzer_results):
         raise RuntimeError("Anonymization failed")
 
 
@@ -45,11 +45,11 @@ def test_sanitizes_all_messages():
     assert isinstance(result, tuple)
 
     assert result == (
-        Message("system", "Context: <EMAIL_ADDRESS>"),
+        Message("system", "Context : <EMAIL_ADDRESS>"),
         Message("user", "Check <EMAIL_ADDRESS>"),
     )
 
-    assert messages[0].content == "Context: ex@example.org"
+    assert messages[0].content == "Context : ex@example.org"
 
 
 def test_preserves_clean_text():
