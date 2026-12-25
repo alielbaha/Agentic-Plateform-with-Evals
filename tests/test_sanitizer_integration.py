@@ -1,6 +1,6 @@
 import pytest
 
-from presidio_analyzer import AnalyzerEngine
+from app.recognizers import create_analyzer
 from presidio_anonymizer import AnonymizerEngine
 
 from app.contracts import Message
@@ -10,10 +10,9 @@ from app.sanitizer import PresidioSanitizer
 @pytest.fixture(scope="module")
 def sanitizer():
     return PresidioSanitizer(
-        analyzer=AnalyzerEngine(),
+        analyzer=create_analyzer(),
         anonymizer=AnonymizerEngine(),
     )
-
 
 @pytest.mark.parametrize(
     "text, pii, placeholder",

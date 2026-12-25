@@ -5,7 +5,9 @@ class PresidioSanitizer:
         "EMAIL_ADDRESS",
         "PHONE_NUMBER",
         "IBAN_CODE",
-        "CREDIT_CARD")
+        "CREDIT_CARD",
+        "CUSTOMER_ID",
+        "ACCOUNT_ID",)
 
     def __init__(self,analyzer, anonymizer):
         self.analyzer = analyzer
