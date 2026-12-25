@@ -1,9 +1,11 @@
 from app.contracts import Message, Messages
 
 class PresidioSanitizer:
-    ENTITIES = ("PERSON", 
-                "EMAIL_ADDRESS", 
-                "PHONE_NUMBER")
+    ENTITIES = ("PERSON",
+        "EMAIL_ADDRESS",
+        "PHONE_NUMBER",
+        "IBAN_CODE",
+        "CREDIT_CARD")
 
     def __init__(self,analyzer, anonymizer):
         self.analyzer = analyzer

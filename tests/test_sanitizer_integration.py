@@ -29,8 +29,8 @@ def sanitizer():
             "<EMAIL_ADDRESS>",
         ),
         (
-            "The phone number is +1 456-789-0000",
-            "+1 456-789-0000",
+            "The phone number is +1 415 555 2671",
+            "+1 415 555 2671",
             "<PHONE_NUMBER>",
         ),
     ],
@@ -55,7 +55,7 @@ def test_multiple_entities(sanitizer):
         Message(
             "user",
             "Email: unc@lang.org "
-            "Phone: +1 456-789-0000",
+            "Phone: +1 415 555 2671",
         ),
     )
 
@@ -69,7 +69,7 @@ def test_multiple_entities(sanitizer):
 
     assert "Uncle Ben" not in result[0].content
     assert "unc@lang.org" not in result[1].content
-    assert "+1 456-789-0000" not in result[1].content
+    assert "+1 415 555 2671" not in result[1].content
 
     assert "<PERSON>" in result[0].content
     assert "<EMAIL_ADDRESS>" in result[1].content
@@ -85,3 +85,39 @@ def test_real_clean_text(sanitizer):
     )
 
     assert sanitizer.sanitize(messages) == messages
+
+
+@pytest.mark.parametrize(
+    "text, pii, placeholder",
+    [
+        (
+            "Customer IBAN: GB82 WEST 1234 5698 7654 32",
+            "GB82 WEST 1234 5698 7654 32",
+            "<IBAN_CODE>",
+        ),
+        (
+            "Customer IBAN: GB82WEST12345698765432",
+            "GB82WEST12345698765432",
+            "<IBAN_CODE>",
+        ),
+        (
+            "Credit card: 4111 1111 1111 1111",
+            "4111 1111 1111 1111",
+            "<CREDIT_CARD>",
+        ),
+        (
+            "Credit card: 4111111111111111",
+            "4111111111111111",
+            "<CREDIT_CARD>",
+        ),
+    ],
+)
+def test_financial_pii_detection(
+    sanitizer, text, pii, placeholder
+):
+    messages = (Message("user", text),)
+
+    result = sanitizer.sanitize(messages)
+
+    assert pii not in result[0].content
+    assert placeholder in result[0].content
