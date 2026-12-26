@@ -32,4 +32,10 @@ class PrivacyValidator:
                 for pattern in self.RESIDUAL_PATTERNS:
                     if re.search(pattern, message.content):
                         return False
+
+                results = self.analyzer.analyze(text=message.content, language="en",entities=list(PresidioSanitizer.ENTITIES))
+
+                if not isinstance(results, list) or results:
+                    return False
+
             return True
