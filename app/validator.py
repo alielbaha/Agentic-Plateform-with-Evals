@@ -32,3 +32,4 @@ class PrivacyValidator:
                 for pattern in self.RESIDUAL_PATTERNS:
                     if re.search(pattern, message.content):
                         return False
+            return True
