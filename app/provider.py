@@ -1,0 +1,55 @@
+
+import os
+import httpx
+import json
+
+from langchain_groq import ChatGroq
+
+from app.contracts import PrivacyBlockedError
+
+class GroqProvider:
+    def __init__(self, validator):
+
+        self.validator = validator
+        self.model_name = os.environ["GROQ_MODEL"]
+
+        self.http_client = httpx.Client(
+            transport=None,
+            timeout=20.0,
+            follow_redirects=False,
+            event_hooks={"request": [self.validate_request]} 
+        )
+
+        self.model = ChatGroq(
+            model=self.model_name,
+            api_key=os.environ["GROQ_API_KEY"],
+            base_url="https://api.groq.com/openai/v1",
+            temperature=0,
+            max_tokens=1024,
+            timeout=20,
+            max_retries=0,
+            streaming=False,
+            http_client=self.http_client,
+        )
+
+    def validate_request(self, request):
+        try:
+            if str(request.url) != ("https://api.groq.com/openai/v1/chat/completions"):
+                raise ValueError("inappropriate destination")
+
+            body = json.loads(request.content)
+
+            # allowed fields for later
+
+            if body.get("model") != self.model_name:
+                raise ValueError("unexpected model")
+
+            raw_messages = body["messages"]
+
+            if not isinstance(raw_messages, list):
+                raise ValueError("invalid serialized messages")
+
+        except Exception:
+            raise PrivacyBlockedError("serialized payload validation failed") from None
+
+ 
