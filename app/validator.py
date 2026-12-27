@@ -16,7 +16,7 @@ class PrivacyValidator:
         self.analyzer = analyzer
 
     def validate(self, messages: Messages) -> bool:
-        
+
         if not isinstance(messages,tuple) or not messages:
             return False
 
@@ -36,7 +36,7 @@ class PrivacyValidator:
 
             results = self.analyzer.analyze(text=message.content, language="en",entities=list(PresidioSanitizer.ENTITIES))
 
-            if not isinstance(results, list) or results:
+            if not isinstance(results, list) or not results:
                 return False
 
         return True
