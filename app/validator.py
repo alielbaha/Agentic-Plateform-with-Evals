@@ -15,27 +15,28 @@ class PrivacyValidator:
     def __init__(self, analyzer):
         self.analyzer = analyzer
 
-        def validate(self, messages: Messages) -> bool:
-            if not isinstance(messages,tuple) or not messages:
+    def validate(self, messages: Messages) -> bool:
+        
+        if not isinstance(messages,tuple) or not messages:
+            return False
+
+        for message in messages:
+            if not isinstance(message, Message):
                 return False
 
-            for message in messages:
-                if not isinstance(message, Message):
+            if message.role not in ("system", "user"):
+                return False
+
+            if not isinstance(message.content, str):
+                return False
+
+            for pattern in self.RESIDUAL_PATTERNS:
+                if re.search(pattern, message.content):
                     return False
 
-                if message.role not in ("system", "user"):
-                    return False
+            results = self.analyzer.analyze(text=message.content, language="en",entities=list(PresidioSanitizer.ENTITIES))
 
-                if not isinstance(message.content, str):
-                    return False
+            if not isinstance(results, list) or results:
+                return False
 
-                for pattern in self.RESIDUAL_PATTERNS:
-                    if re.search(pattern, message.content):
-                        return False
-
-                results = self.analyzer.analyze(text=message.content, language="en",entities=list(PresidioSanitizer.ENTITIES))
-
-                if not isinstance(results, list) or results:
-                    return False
-
-            return True
+        return True
