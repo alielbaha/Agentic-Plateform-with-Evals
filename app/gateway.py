@@ -34,22 +34,22 @@ class PrivacyGateway:
         if total_chars > self.MAX_CHARS:
             raise ValueError("Payload too large")
 
-        def prepare(self, messages: Messages) -> Messages:
-            try:
-                self._check_messages(messages)
+    def prepare(self, messages: Messages) -> Messages:
+        try:
+            self._check_messages(messages)
 
-                sanitized = self.sanitizer.sanitize(messages)
+            sanitized = self.sanitizer.sanitize(messages)
 
-                self._check_messages(sanitized)
-                if tuple(m.role for m in sanitized) != tuple(m.role for m in messages):
-                    raise ValueError("Message structure changed")
+            self._check_messages(sanitized)
+            if tuple(m.role for m in sanitized) != tuple(m.role for m in messages):
+                raise ValueError("Message structure changed")
 
-                if self._validator.validate(sanitized) is not True:
-                    raise ValueError("Validation rejected")
+            if self._validator.validate(sanitized) is not True:
+                raise ValueError("Validation rejected")
 
-                return sanitized        
-            except Exception:
-                raise PrivacyBlockedError("outbound privacy validation failed") from None
+            return sanitized        
+        except Exception:
+            raise PrivacyBlockedError("outbound privacy validation failed") from None
 
 
     def invoke(self, messages: Messages) -> str:
