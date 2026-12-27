@@ -6,6 +6,7 @@ import json
 from langchain_groq import ChatGroq
 
 from app.contracts import PrivacyBlockedError
+from app.contracts import Message, Messages
 
 class GroqProvider:
     def __init__(self, validator):
@@ -52,4 +53,10 @@ class GroqProvider:
         except Exception:
             raise PrivacyBlockedError("serialized payload validation failed") from None
 
- 
+
+    def invoke(self, messages: Messages) -> str:
+        payload = [("human" if message.role == "user" else "system", message.content) for message in messages]
+
+        response = self.model.invoke(payload)
+        return response.content
+
