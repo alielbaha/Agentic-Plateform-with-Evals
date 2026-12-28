@@ -11,7 +11,7 @@ from app.contracts import Message, Messages
 class GroqProvider:
     def __init__(self, validator):
 
-        self.validator = validator
+        #self.validator = validator
         self.model_name = os.environ["GROQ_MODEL"]
 
         self.http_client = httpx.Client(
@@ -58,7 +58,7 @@ class GroqProvider:
         payload = [("human" if message.role == "user" else "system", message.content) for message in messages]
 
         response = self.model.invoke(payload)
-        return response.content
+        return response
 
     def close(self):
         self.model = None

@@ -1,5 +1,5 @@
-#from langchain_core.prompts import ChatPromptTemplate
-#from langchain_text_splitters import CharacterTextSplitter
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_text_splitters import CharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
@@ -48,7 +48,7 @@ def sanitize_text(text: str) -> str:
     return gateway.prepare(messages = messages)[0].content
 
 
-sanitized_docs = [Document(page_content = sanitize_text(doc.page_content), metadata={"document_id" : f"DOC_{i:03d}"}) for i,doc in enumerate(mock_docs,start=1)]
+sanitized_docs = [Document(page_content = sanitize_text(text), metadata={"document_id" : f"DOC_{i:03d}"}) for i,text in enumerate(mock_docs,start=1)]
 
 vectorstore = FAISS.from_documents(sanitized_docs,embeddings)
 retriever = vectorstore.as_retriever(search_kwargs={"k":1})
@@ -103,7 +103,7 @@ class QueryRequest(BaseModel):
     query: str
 
 @app.post("/ask")
-async def ask_compliance(user_request: QueryRequest):
+def ask_compliance(user_request: QueryRequest):
 
     sanitized_request = sanitize_text(user_request.query)
     result = app_graph.invoke({
@@ -112,7 +112,8 @@ async def ask_compliance(user_request: QueryRequest):
         "answer": ""
     })
     return {
-        "sanitized_query": sanitized_request,
+        "sanitized_query": result["sanitized_request"],
         "sanitized_context": result["sanitized_context"],
-        "answer": result["answer"]}
+        "answer": result["answer"],
+        }
 
