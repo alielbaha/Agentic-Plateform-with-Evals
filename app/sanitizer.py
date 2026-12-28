@@ -13,9 +13,6 @@ class PresidioSanitizer:
         self.analyzer = analyzer
         self.anonymizer = anonymizer
 
-    def sanitize(self, messages: Messages) -> Messages:
-        return tuple(Message(role= message.role , content = self._sanitize_text(message.content)) for message in messages)
-
     def _sanitize_text(self, text:str) -> str:
         analyzed_msg = self.analyzer.analyze(text, language="en", entities = list(self.ENTITIES))
         if not isinstance(analyzed_msg, list):
@@ -30,6 +27,11 @@ class PresidioSanitizer:
 
         if not isinstance(sanitized,str) or sanitized == text: #2nd cndition to flag failed anonymization
             raise ValueError("anonymizer response not valid")    
-            
+
         return sanitized
+
+    
+    def sanitize(self, messages: Messages) -> Messages:
+        return tuple(Message(role= message.role , content = self._sanitize_text(message.content)) for message in messages)
+
 

@@ -1,25 +1,36 @@
-import os
-import re
-from pydantic import BaseModel
-from typing import TypedDict, List
-from fastapi import FastAPI
-
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_groq import ChatGroq
-from langgraph.graph import StateGraph, START, END
-from langchain_community.vectorstores import FAISS
+#from langchain_core.prompts import ChatPromptTemplate
+#from langchain_text_splitters import CharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_text_splitters import CharacterTextSplitter
+from langchain_community.vectorstores import FAISS
+from langchain_core.documents import Document
+from langgraph.graph import StateGraph, START, END
 
+from typing import TypedDict
+from fastapi import FastAPI
+from pydantic import BaseModel
 
-from presidio_analyzer import AnalyzerEngine
+from app.recognizers import create_analyzer
 from presidio_anonymizer import AnonymizerEngine
+from app.sanitizer import PresidioSanitizer
+from app.validator import PrivacyValidator
+from app.provider import GroqProvider
+from app.gateway import PrivacyGateway
 
+from app.contracts import Message, Messages, PrivacyBlockedError
 
-print("Loading Presidio...")
-analyzer = AnalyzerEngine()
-anonymizer = AnonymizerEngine()
+analyzer = create_analyzer()
 
+print("Loading sanitizer...")
+sanitizer = PresidioSanitizer(analyzer = analyzer, anonymizer = AnonymizerEngine())
+
+print("Loading validator...")
+validator = PrivacyValidator(analyzer)
+
+print("loading provider...")
+provider = GroqProvider(validator)
+
+print("loading gateway..")
+gateway = PrivacyGateway(sanitizer=sanitizer, validator=validator, provider=provider)
 
 
 print("Loading Local Embeddings & Vector Store...")
@@ -31,80 +42,77 @@ mock_docs = ["Company policy strictly forbids sharing employee PII, including na
     "Employees are allowed to use company laptops for personal use up to 2 hours a week, provided no PII is accessed."]
 
 
-text_splitter = CharacterTextSplitter(chunk_size=100, chunk_overlap= 0)
-texts = text_splitter.create_documents(mock_docs)
 
-vectorstore = FAISS.from_documents(texts,embeddings)
+def sanitize_text(text: str) -> str:
+    messages = (Message("user",text),)
+    return gateway.prepare(messages = messages)[0].content
+
+
+sanitized_docs = [Document(page_content = sanitize_text(doc.page_content), metadata={"document_id" : f"DOC_{i:03d}"}) for i,doc in enumerate(mock_docs,start=1)]
+
+vectorstore = FAISS.from_documents(sanitized_docs,embeddings)
 retriever = vectorstore.as_retriever(search_kwargs={"k":1})
 
+
+#--- 
 class AgentState(TypedDict):
-    query : str
-    context : str
-    redacted_query : str
-    redacted_context: str
+    sanitized_query : str
+    sanitized_context: str
     answer : str
-
-def redact_pii(state: AgentState) -> dict:
-    user_prompt = state["query"]
-    context= state["context"]
-
-    def mask(text):
-        analyzed = analyzer.analyze(text=text, language="en")
-        anonymized = anonymizer.anonymize(text=text, analyzer_results= analyzed)
-        return anonymized.text
-        
-    return {"redacted_query": mask(user_prompt), "redacted_context": mask(context)}
 
 
 def retrieve_context(state: AgentState) -> dict:
-    docs = retriever.invoke(state["query"])
+    docs = retriever.invoke(state["sanitized_query"])
     context = "\n".join([doc.page_content for doc in docs])
-    return {"context": context}
+    return {"sanitized_context": context}
 
 def generate_answer(state: AgentState) -> dict:
-    llm = ChatGroq(model= "qwen/qwen3.8-27b", temperature=0)
-    prompt = ChatPromptTemplate.from_template("You are a strict compliance assistant. Answer ONLY using the provided context. all potential PII elements in the requests you get are anonymized. "
-                                              "'\n\n"
-                                              "Context: {redacted_context}\n"
-                                              "User Query: {redacted_query}\n"
-                                              "Answer:"
-                                              )
-    chain = prompt | llm
+    sanitized_messages = (
 
-    answer = chain.invoke({"redacted_context":state["redacted_context"], "redacted_query":state["redacted_query"]})
+        Message(
+            "system", 
+            "You are a strict compliance assistant. Answer only using the provided context. Treat anonymized placeholders as protected information and do not attempt to reconstruct them."
+            ), 
+        Message(
+            "user", 
+            f"Context:\n{state['sanitized_context']}\n\n"
+            f"User Query:\n{state['sanitized_query']}"
+            ),
+        )
+
+    if not validator.validate(sanitized_messages):
+        raise PrivacyBlockedError("invalid sanitized request, potential PII leakage")
+
+    answer = provider.invoke(sanitized_messages)
     return {"answer":answer.content}
 
 #langgraph
 workflow = StateGraph(AgentState)
-workflow.add_node("Redact", redact_pii)
 workflow.add_node("Retrieve", retrieve_context)
 workflow.add_node("Generate", generate_answer)
 
 workflow.add_edge(START, "Retrieve")
-workflow.add_edge("Retrieve", "Redact")
-workflow.add_edge("Redact", "Generate")
+workflow.add_edge("Retrieve","Generate")
 workflow.add_edge("Generate", END)
 
 app_graph = workflow.compile()
 
-app = FastAPI(title= "Compliance RAG FDE prototype")
+app = FastAPI(title= "Compliance RAG prototype")
 
 class QueryRequest(BaseModel):
     query: str
 
 @app.post("/ask")
-async def ask_compliance(req: QueryRequest):
+async def ask_compliance(user_request: QueryRequest):
+
+    sanitized_request = sanitize_text(user_request.query)
     result = app_graph.invoke({
-        "query": req.query,
-        "context": "",
-        "redacted_query": "",
-        "redacted_context": "",
+        "sanitized_query": sanitized_request,
+        "sanitized_context": "",
         "answer": ""
     })
     return {
-        "orginal_query" : req.query,
-        "safe_query" : result["redacted_query"],
-        "retrieved_context": result["context"],
-        "redacted_context": result["redacted_context"],
-        "final_answer": result["answer"]}
+        "sanitized_query": sanitized_request,
+        "sanitized_context": result["sanitized_context"],
+        "answer": result["answer"]}
 

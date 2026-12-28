@@ -60,3 +60,7 @@ class GroqProvider:
         response = self.model.invoke(payload)
         return response.content
 
+    def close(self):
+        self.model = None
+        self.http_client.close()
+
