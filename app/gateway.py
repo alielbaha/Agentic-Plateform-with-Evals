@@ -18,13 +18,13 @@ class PrivacyGateway:
 
         for message in messages:
             if not isinstance(message, Message):
-                raise ValueError("messsage not valid")
+                raise TypeError("messsage not valid")
 
             if message.role not in ("system", "user"):
                 raise ValueError("role not valid")
 
             if not isinstance(message.content, str):
-                raise ValueError("Invalid content.")
+                raise TypeError("Invalid content.")
 
         
         total_chars = sum(len(message.content) for message in messages)
