@@ -20,16 +20,14 @@ class PrivacyGateway:
             if not isinstance(message, Message):
                 raise ValueError("messsage not valid")
 
-        if message.role not in ("system", "user"):
-            raise ValueError("role not valid")
+            if message.role not in ("system", "user"):
+                raise ValueError("role not valid")
 
-        if not isinstance(message.content, str):
-            raise ValueError("Invalid content.")
+            if not isinstance(message.content, str):
+                raise ValueError("Invalid content.")
 
         
-        total_chars = sum(
-            len(message.content) for message in messages
-        )
+        total_chars = sum(len(message.content) for message in messages)
 
         if total_chars > self.MAX_CHARS:
             raise ValueError("Payload too large")
@@ -44,10 +42,11 @@ class PrivacyGateway:
             if tuple(m.role for m in sanitized) != tuple(m.role for m in messages):
                 raise ValueError("Message structure changed")
 
-            if self._validator.validate(sanitized) is not True:
+            if self.validator.validate(sanitized) is not True:
                 raise ValueError("Validation rejected")
 
             return sanitized        
+        
         except Exception:
             raise PrivacyBlockedError("outbound privacy validation failed") from None
 
