@@ -9,13 +9,13 @@ from app.contracts import PrivacyBlockedError
 from app.contracts import Message, Messages
 
 class GroqProvider:
-    def __init__(self, validator):
+    def __init__(self, validator, transport = None):
 
         self.validator = validator
         self.model_name = os.environ["GROQ_MODEL"]
 
         self.http_client = httpx.Client(
-            transport=None,
+            transport=transport,
             timeout=20.0,
             follow_redirects=False,
             event_hooks={"request": [self.validate_request]} 

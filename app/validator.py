@@ -3,6 +3,7 @@ import re
 from app.contracts import Message, Messages
 from app.sanitizer import PresidioSanitizer
 
+
 class PrivacyValidator:
     RESIDUAL_PATTERNS = (
         r"(?i)\b(?:CUST|ACCT)[-_][A-Z0-9]+\b",
@@ -36,7 +37,7 @@ class PrivacyValidator:
 
             results = self.analyzer.analyze(text=message.content, language="en",entities=list(PresidioSanitizer.ENTITIES))
 
-            if not isinstance(results, list) or not results:
+            if not isinstance(results, list) or results:
                 return False
 
         return True
