@@ -63,7 +63,7 @@ def test_residual_pii_blocks_provider():
 
 
     with pytest.raises(PrivacyBlockedError):
-        gateway.invoke((Message("user","contact john@example.com"),))
+        gateway.invoke((Message(role="user",content="contact john@example.com"),))
     assert len(provider.calls) == 0
 
 #---
