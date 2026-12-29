@@ -1,0 +1,88 @@
+import json
+
+import httpx
+import pytest
+
+from presidio_anonymizer import AnonymizerEngine
+
+from app.privacy.contracts import Message, PrivacyBlockedError
+from app.privacy.recognizers import create_analyzer
+from app.privacy.sanitizer import PresidioSanitizer
+from app.privacy.validator import PrivacyValidator
+from app.privacy.provider import GroqProvider
+from app.privacy.gateway import PrivacyGateway
+
+
+@pytest.fixture(scope="module")
+def analyzer():
+    return create_analyzer()
+
+
+@pytest.fixture
+def create_gateway(monkeypatch, analyzer):
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_MODEL", "test-model")
+    monkeypatch.setenv("LANGSMITH_TRACING", "false")
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
+
+    providers = []
+
+    def factory(response_text):
+
+        requests = []
+
+        def mock_handler(request):
+            requests.append(json.loads(request.content))
+
+            return httpx.Response(
+                200,
+                json={
+                    "id": "test-completion",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": "test-model",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": response_text,
+                            },
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {
+                        "prompt_tokens": 10,
+                        "completion_tokens": 5,
+                        "total_tokens": 15,
+                    },
+                },
+            )
+
+        sanitizer = PresidioSanitizer(
+            analyzer,
+            AnonymizerEngine(),
+        )
+
+        validator = PrivacyValidator(analyzer)
+
+        provider = GroqProvider(
+            validator,
+            transport=httpx.MockTransport(mock_handler),
+        )
+
+        providers.append(provider)
+
+        gateway = PrivacyGateway(
+            sanitizer,
+            validator,
+            provider,
+        )
+
+        return gateway, requests
+
+    yield factory
+
+    for provider in providers:
+        provider.close()
