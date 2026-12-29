@@ -5,12 +5,12 @@ import pytest
 
 from presidio_anonymizer import AnonymizerEngine
 
-from app.privacy.contracts import Message, PrivacyBlockedError
-from app.privacy.recognizers import create_analyzer
-from app.privacy.sanitizer import PresidioSanitizer
-from app.privacy.validator import PrivacyValidator
-from app.privacy.provider import GroqProvider
-from app.privacy.gateway import PrivacyGateway
+from app.contracts import Message, PrivacyBlockedError
+from app.recognizers import create_analyzer
+from app.sanitizer import PresidioSanitizer
+from app.validator import PrivacyValidator
+from app.provider import GroqProvider
+from app.gateway import PrivacyGateway
 
 
 @pytest.fixture(scope="module")
