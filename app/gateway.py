@@ -10,7 +10,7 @@ class PrivacyGateway:
         self.validator = validator
         self.provider = provider
 
-    def _check_messages(self, messages:Messages):
+    def _check_messages(self, messages: Messages):
         if not isinstance(messages, tuple) or not messages:
             raise ValueError("invalid messages")
         if len(messages) > self.MAX_MESSAGES:
@@ -18,19 +18,15 @@ class PrivacyGateway:
 
         for message in messages:
             if not isinstance(message, Message):
-                raise TypeError("messsage not valid")
-
+                raise TypeError("message not valid")
             if message.role not in ("system", "user"):
                 raise ValueError("role not valid")
-
             if not isinstance(message.content, str):
-                raise TypeError("Invalid content.")
+                raise TypeError("invalid content")
 
-        
-        total_chars = sum(len(message.content) for message in messages)
+        if sum(len(message.content) for message in messages) > self.MAX_CHARS:
+            raise ValueError("payload too large")
 
-        if total_chars > self.MAX_CHARS:
-            raise ValueError("Payload too large")
 
     def prepare(self, messages: Messages) -> Messages:
         try:
@@ -40,15 +36,15 @@ class PrivacyGateway:
 
             self._check_messages(sanitized)
             if tuple(m.role for m in sanitized) != tuple(m.role for m in messages):
-                raise ValueError("Message structure changed")
+                raise ValueError("message structure changed")
 
             if self.validator.validate(sanitized) is not True:
-                raise ValueError("Validation rejected")
+                raise ValueError("validation rejected")
 
             return sanitized        
         
-        except Exception:
-            raise PrivacyBlockedError("outbound privacy validation failed") from None
+        except Exception as e:
+            raise PrivacyBlockedError("outbound privacy validation failed") from e
 
 
     def invoke(self, messages: Messages) -> str:
@@ -58,8 +54,8 @@ class PrivacyGateway:
         try:
             response = self.provider.invoke(sanitized)
 
-        except Exception:
-            raise PrivacyBlockedError("protected model call failed") from None
+        except Exception as e:
+            raise PrivacyBlockedError("protected model call failed") from e
         try:
             if not isinstance(response,str) or not response.strip():
                 raise ValueError("invalid model response")

@@ -24,7 +24,7 @@ class GroqProvider:
         self.model = ChatGroq(
             model=self.model_name,
             api_key=os.environ["GROQ_API_KEY"],
-            base_url="https://api.groq.com/openai/v1",
+            base_url="https://api.groq.com",
             temperature=0,
             max_tokens=1024,
             timeout=20,
@@ -58,7 +58,7 @@ class GroqProvider:
         payload = [("human" if message.role == "user" else "system", message.content) for message in messages]
 
         response = self.model.invoke(payload)
-        return response
+        return response.content
 
     def close(self):
         self.model = None
