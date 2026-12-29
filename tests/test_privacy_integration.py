@@ -111,3 +111,16 @@ def test_actual_outbound_payload(create_gateway):
 
     assert result == "Review the KYC policy."
 
+def test_unsafe_response_is_blocked(create_gateway):
+
+    gateway, requests = create_gateway(
+        "Contact alice@example.com"
+    )
+
+    with pytest.raises(PrivacyBlockedError):
+        gateway.invoke((
+            Message("user", "Explain KYC requirements."),
+        ))
+
+    assert len(requests) == 1
+
