@@ -86,3 +86,28 @@ def create_gateway(monkeypatch, analyzer):
 
     for provider in providers:
         provider.close()
+
+
+def test_actual_outbound_payload(create_gateway):
+
+    gateway, requests = create_gateway(
+        "Review the KYC policy."
+    )
+
+    result = gateway.invoke((
+        Message("user", "Contact alice@example.com"),
+    ))
+
+    assert len(requests) == 1
+
+    assert requests[0]["messages"] == [
+        {
+            "role": "user",
+            "content": "Contact <EMAIL_ADDRESS>",
+        }
+    ]
+
+    assert "alice@example.com" not in json.dumps(requests)
+
+    assert result == "Review the KYC policy."
+
