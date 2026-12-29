@@ -11,7 +11,7 @@ from app.contracts import Message, Messages
 class GroqProvider:
     def __init__(self, validator):
 
-        #self.validator = validator
+        self.validator = validator
         self.model_name = os.environ["GROQ_MODEL"]
 
         self.http_client = httpx.Client(
@@ -48,7 +48,7 @@ class GroqProvider:
             raw_messages = body["messages"]
 
             if not isinstance(raw_messages, list):
-                raise ValueError("invalid serialized messages")
+                raise TypeError("invalid serialized messages")
 
         except Exception:
             raise PrivacyBlockedError("serialized payload validation failed") from None
