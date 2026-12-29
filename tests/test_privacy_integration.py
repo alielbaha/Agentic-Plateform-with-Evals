@@ -124,3 +124,16 @@ def test_unsafe_response_is_blocked(create_gateway):
 
     assert len(requests) == 1
 
+
+def test_residual_credential_blocks_request(create_gateway):
+
+    gateway, requests = create_gateway(
+        "Review the KYC policy."
+    )
+
+    with pytest.raises(PrivacyBlockedError):
+        gateway.invoke((
+            Message("user", "Token: gsk_TestCanaryABCXYZ"),
+        ))
+
+    assert requests == []
