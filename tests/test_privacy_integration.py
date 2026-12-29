@@ -137,3 +137,17 @@ def test_residual_credential_blocks_request(create_gateway):
         ))
 
     assert requests == []
+
+
+def test_prepare_does_not_call_provider(create_gateway):
+
+    gateway, requests = create_gateway(
+        "Review the KYC policy."
+    )
+
+    result = gateway.prepare((
+        Message("user", "Contact alice@example.com"),
+    ))
+
+    assert result[0].content == "Contact <EMAIL_ADDRESS>"
+    assert requests == []
