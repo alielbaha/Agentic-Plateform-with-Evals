@@ -81,8 +81,8 @@ def generate_answer(state: AgentState) -> dict:
     if not validator.validate(sanitized_messages):
         raise PrivacyBlockedError("invalid sanitized request, potential PII leakage")
 
-    answer = provider.invoke(sanitized_messages)
-    return {"answer":answer.content}
+    answer = gateway.invoke(sanitized_messages)
+    return {"answer":answer}
 
 #langgraph
 workflow = StateGraph(AgentState)
