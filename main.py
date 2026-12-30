@@ -110,7 +110,7 @@ def ask_compliance(user_request: QueryRequest):
         "answer": ""
     })
     return {
-        "sanitized_query": result["sanitized_request"],
+        "sanitized_query": result["sanitized_query"],
         "sanitized_context": result["sanitized_context"],
         "answer": result["answer"],
         }
