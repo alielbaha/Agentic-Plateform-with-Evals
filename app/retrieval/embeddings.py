@@ -33,4 +33,10 @@ class LocalEmbedder:
             show_progress_bar=False,
         )
 
+        if vectors.shape != (len(texts), self.dimensions):
+            raise ValueError("Unexpected embedding dimensions")
+
+        if not np.isfinite(vectors).all():
+            raise ValueError("Invalid embedding values")
+
         return vectors
