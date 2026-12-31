@@ -47,6 +47,34 @@ class GroqProvider:
 
             raw_messages = body["messages"]
 
+            if not raw_messages:
+                raise ValueError("empty serialized messages")
+
+            messages = []
+
+            for item in raw_messages:
+                if not isinstance(item, dict):
+                    raise TypeError("invalid serialized message")
+
+                if set(item) != {"role", "content"}:
+                    raise ValueError("unexpected message fields")
+
+                if item["role"] not in ("system", "user"):
+                    raise ValueError("invalid message role")
+
+                if not isinstance(item["content"], str):
+                    raise TypeError("invalid message content")
+
+                messages.append(
+                    Message(
+                        role=item["role"],
+                        content=item["content"],
+                    )
+                )
+
+            if self.validator.validate(tuple(messages)) is not True:
+                raise ValueError("serialized payload rejected")
+
             if not isinstance(raw_messages, list):
                 raise TypeError("invalid serialized messages")
 
