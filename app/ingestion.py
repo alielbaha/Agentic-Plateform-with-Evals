@@ -6,6 +6,17 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
+from presidio_anonymizer import AnonymizerEngine
+
+from app.contracts import Message, PrivacyBlockedError
+from app.gateway import PrivacyGateway
+from app.recognizers import create_analyzer
+from app.sanitizer import PresidioSanitizer
+from app.validator import PrivacyValidator
+
+from app.retrieval.repository import KnowledgeRepository
+
+
 
 class Section(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -32,3 +43,27 @@ class PolicyDocument(BaseModel):
     effective_date: date
 
     sections: list[Section] = Field(min_length=1)
+
+
+
+
+class LocalOnlyProvider:
+
+    def invoke(self, messages):
+        raise PrivacyBlockedError(
+            "External model calls prohibited during ingestion"
+        )
+
+
+def create_ingestion_gateway():
+
+    analyzer = create_analyzer()
+
+    return PrivacyGateway(
+        sanitizer=PresidioSanitizer(
+            analyzer=analyzer,
+            anonymizer=AnonymizerEngine(),
+        ),
+        validator=PrivacyValidator(analyzer),
+        provider=LocalOnlyProvider(),
+    )
